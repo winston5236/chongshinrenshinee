@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>甲蟲散步 Beetle Walk</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--g:#0f6b56;--g2:#1b9a7a;--bg:#fbfdf8;--ink:#16291f}
+*{box-sizing:border-box}
+html,body,#m{height:100%;margin:0;overflow:hidden;font:15px/1.45 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer}
+.hud{position:fixed;z-index:5;background:var(--bg);box-shadow:0 3px 12px #0004}
+#prof{left:16px;top:16px;display:flex;align-items:center;gap:10px;border-radius:99px;padding:6px 20px 6px 6px}
+#av{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8fe0c4,var(--g2));border:3px solid #fff;display:grid;place-items:center;font-size:28px}
+#pbar{height:8px;width:130px;background:#dbe8df;border-radius:9px;overflow:hidden;margin-top:4px}#pbar i{display:block;height:100%;background:var(--g2);width:0}
+#s{top:16px;left:50%;transform:translateX(-50%);border-radius:99px;padding:10px 22px;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side{right:16px;top:50%;transform:translateY(-50%);background:none;box-shadow:none;display:flex;flex-direction:column;flex-wrap:wrap;gap:12px;max-height:calc(100vh - 150px);align-content:flex-end}
+.sq{width:64px;height:64px;border-radius:20px;border:0;background:var(--bg);box-shadow:0 3px 12px #0004;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;line-height:1}
+.sq small{font-size:12px;margin-top:5px;font-weight:700}.sq:hover{background:#e6f5ee}.sq.on{background:#cdeee2;outline:3px solid var(--g2)}
+#book{left:50%;bottom:20px;transform:translateX(-50%);width:98px;height:98px;border-radius:50%;border:5px solid #fff;background:radial-gradient(circle at 50% 25%,#35c9a0,var(--g));color:#fff;font-size:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#book small{font-size:14px;font-weight:700;margin-top:4px}#book:hover{filter:brightness(1.12)}
+#near{left:16px;bottom:20px;border-radius:18px;padding:10px 16px;min-width:230px;line-height:1.6}
+#near h4{margin:0}.mut{color:#5d7367;font-size:13px}
+.me{width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #e8554e;display:grid;place-items:center;font-size:26px;animation:pl 2s infinite}
+@keyframes pl{from{box-shadow:0 0 0 0 #e8554e88}to{box-shadow:0 0 0 22px #e8554e00}}
+.pin{font-size:34px;line-height:1;cursor:pointer;filter:drop-shadow(0 2px 2px #0007)}.pin:hover{filter:drop-shadow(0 0 7px #fff) brightness(1.25)}
+.pin small{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:#fffe;border-radius:9px;padding:0 7px;color:var(--ink)}
+#modal{position:fixed;inset:0;z-index:20;background:#0a1f1699;display:none;place-items:center}#modal.open{display:grid}
+.box{position:relative;background:var(--bg);border-radius:24px;padding:24px 28px;width:min(900px,92vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px #0007}
+.box h2{margin:0 0 8px;font-size:24px}.box p{margin:6px 0}
+.x{position:absolute;top:12px;right:14px;width:44px;height:44px;border-radius:50%!important;padding:0!important}
+.box button{border:2px solid var(--g);background:#fff;border-radius:99px;padding:10px 18px;font-weight:600;margin:4px}.box button:hover{background:#e6f5ee}
+.box .go{background:var(--g);color:#fff}.box .go:hover{background:var(--g2)}.off{opacity:.45}
+.cols{display:grid;grid-template-columns:300px 1fr;gap:26px;align-items:center}
+.cols img{width:100%;border-radius:16px}.tags span{display:inline-block;background:#e6f5ee;border-radius:99px;padding:3px 12px;margin:0 6px 6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid button{border-radius:16px;padding:12px;margin:0;text-align:center;font-size:30px;line-height:1.2}.grid small{display:block;font-size:14px}.lock{filter:grayscale(1);opacity:.5}
+.thumb{width:84px!important;border-radius:12px;margin:4px;display:inline-block}
+.disc{font-size:130px;text-align:center;animation:sp 1s ease-out}@keyframes sp{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+#net{height:46vh;min-height:250px;position:relative;touch-action:none;background:linear-gradient(#bfe6f5 0 45%,#7fc36b 45%);border-radius:18px;overflow:hidden;user-select:none;cursor:crosshair}
+.deco{position:absolute;left:0;right:0;bottom:6px;font-size:40px;white-space:nowrap;pointer-events:none}
+#bug{position:absolute;left:50%;top:48%;font-size:72px;translate:-50% -50%;transition:transform .5s}
+#swing{position:absolute;width:90px;height:140px;margin:-38px 0 0 -40px;left:50%;top:75%;pointer-events:none;z-index:2;filter:drop-shadow(0 3px 3px #0004)}
+#vf{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;left:50%;top:75%;border:3px solid #fff;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #0006;background:linear-gradient(#fff,#fff) center/2px 26px no-repeat,linear-gradient(#fff,#fff) center/26px 2px no-repeat}#bb{position:absolute;top:-36px;left:50%;translate:-50% 0;font-size:34px;font-weight:400}#night{position:fixed;inset:0;z-index:3;background:#1a2a6c55;opacity:0;pointer-events:none;transition:opacity 1s}.bar{height:10px;background:#dbe8df;border-radius:9px;overflow:hidden;margin:4px 0 8px}.bar i{display:block;height:100%;background:var(--g2)}.qb{border:2px solid #d6e6da;border-radius:16px;padding:10px 14px;margin:8px 0}.box label{display:block}.pin.near{filter:drop-shadow(0 0 9px #ffe36b) brightness(1.2)}.note{font-size:14px;color:#3f5a4b}#hint{font-size:22px;text-align:center;margin-top:10px;font-weight:700}
+#tip{position:fixed;z-index:100;pointer-events:none;display:none;background:#16291fee;color:#fff;border-radius:12px;padding:8px 13px;max-width:270px;font-size:13px;box-shadow:0 4px 14px #0006}
+#tip b{display:block;font-size:14px;color:#9fe9cf}
+
+:root{--ink2:#5560a6}
+.i{width:1em;height:1em;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#pc{position:fixed;z-index:5;left:12px;top:12px;display:flex;align-items:center;gap:10px;background:#fff;border-radius:99px;padding:5px 18px 5px 5px;box-shadow:0 3px 12px #0004}
+.av2{width:48px;height:48px;border-radius:50%;border:3px solid var(--ink2);color:var(--ink2);display:grid;place-items:center;font-size:28px}
+#pt{font-size:11px;color:#5d7367;margin-left:8px}
+#s{top:70px;left:12px;transform:none;max-width:62vw;font-size:12px;padding:5px 12px}
+#menu{position:fixed;z-index:6;right:0;top:26vh;bottom:0;width:80px;background:#fff;border-radius:18px 0 0 0;box-shadow:-2px 0 12px #0003;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 8px 16px;overflow:auto;transition:transform .3s}
+#menu:not(.open){transform:translateY(calc(100% - 54px));overflow:hidden}
+#mh{border:0;background:none;color:#6b7280;width:100%;padding:12px 0 6px;font-size:32px;cursor:grab;touch-action:none;flex:none}#mh .i{transition:transform .3s}#menu:not(.open) #mh .i{transform:rotate(180deg)}
+.mb{width:60px;min-height:60px;border:2px solid var(--ink2);border-radius:10px;background:#fff;color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;padding:4px 0;flex:none}
+.mb small{font-size:10px;font-weight:700;line-height:1.1;margin-top:3px}.mb.on,.mb.cur{background:#e4e7f6}#menu hr{width:100%;border:0;border-top:1px solid #dde;margin:0}
+#drawer{position:fixed;z-index:6;right:80px;top:30vh;width:min(340px,calc(100vw - 96px));max-height:66vh;background:#fff;border-radius:16px 0 0 16px;box-shadow:-3px 3px 14px #0004;display:flex;transform:translateX(130%);transition:transform .3s}#drawer.open{transform:none}
+#dc{border:0;background:none;color:#6b7280;font-size:26px;padding:0 4px;flex:none}#dbody{flex:1;overflow:auto;border-radius:0 0 0 16px}
+#drawer .box{width:100%;max-height:none;box-shadow:none;border-radius:0;padding:12px 14px;background:none}#drawer .box h2{font-size:17px}
+#book{left:50%;bottom:16px;transform:translateX(-50%);width:128px;height:78px;border-radius:50%;border:4px solid #fff;background:var(--ink2);color:#fff;font-size:46px;display:grid;place-items:center;padding:0}
+#tri{position:fixed;z-index:5;left:14px;bottom:16px;width:64px;height:64px;border:0;background:none;color:var(--ink2);font-size:60px;padding:0;filter:drop-shadow(0 2px 3px #0005)}#tri svg{fill:currentColor;stroke:#fff}
+#near{left:14px;bottom:86px;display:none;max-width:min(340px,70vw)}#near.open{display:block}
+.tabs{display:flex;gap:8px;margin:0 0 10px}.tabs button{flex:1;font-size:28px;border:0!important;border-bottom:4px solid #ccd!important;border-radius:0!important;background:none!important;color:#667}.tabs .on{border-color:#6cc04a!important;color:#222}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3>*{aspect-ratio:1;border:1.5px solid #333;border-radius:4px!important;background:#fff;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:34px;padding:2px;margin:0!important;overflow:hidden;cursor:pointer}
+.g3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.g3 small{font-size:11px;font-weight:700;text-align:center}.g3 .on{background:#cdeee2;border-color:var(--g2)}
+.bd{position:absolute;top:3px;left:3px;background:#333;color:#fff;border-radius:99px;font-size:11px;padding:0 6px;font-weight:700}.pb{position:absolute;top:3px;right:3px;background:#e0443e;color:#fff;border-radius:6px;font-size:13px;padding:1px 4px;line-height:1}
+.vfw{position:relative;border-radius:10px;overflow:hidden;background:#222}.vfw img{width:100%;max-height:44vh;object-fit:cover;display:block}.vfw i{position:absolute;width:16%;height:16%;border:0 solid #62d36f}.vfw b{position:absolute;inset:16% 20%;border:3px solid #62d36f}
+.shut{display:grid!important;place-items:center;width:58px;height:58px;border-radius:50%!important;border:3px solid #9aa!important;font-size:26px;margin:10px auto 0!important;padding:0!important;color:#667}
+.box .sv{background:#62b53b;color:#fff;border-color:#62b53b}.box .sv:disabled{opacity:.4}
+.cal{display:flex;gap:12px;align-items:center;margin-bottom:6px}.cal b{display:block;font-size:30px;line-height:1.1;background:#555a6a;color:#fff;border-radius:8px;padding:2px 12px}
+</style></head><body><div id="m"></div>
+<div id="pc" data-tip="探險家等級|拍到甲蟲、拍照記錄、領樹液都會得到經驗。"><div class="av2"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg></div><div><b>探險家</b><span id="pt"></span><div id="pbar"><i></i></div></div></div>
+<div class="hud" id="s">定位中⋯</div>
+<div id="menu" class="open"><button id="mh" aria-label="展開或收合選單" data-tip="選單|點一下或上下拖曳，展開或收合。"><svg class="i" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+<button class="mb" id="sn" data-tip="拍照記錄|拍照或上傳真實看到的甲蟲，辨識後記錄，還能累積照片點數。"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg><small>拍照</small></button>
+<button class="mb" id="bh" data-tip="棲地|依日期、季節和時間，看現在可能遇到哪些甲蟲，也能放置棲地。"><svg class="i" viewBox="0 0 24 24"><path d="M2 20l7-12 4 7 3-4 6 9z"/></svg><small>棲地</small></button>
+<button class="mb" id="bq" data-tip="任務|自然觀察員給的任務，完成可得經驗和素材。"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><small>任務</small></button>
+<button class="mb" id="be" data-tip="孵蛋|補給站有機會拿到蛋，走路就能孵化。"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3"/><circle cx="16" cy="15" r="3"/><circle cx="12" cy="9" r="3"/></svg><small>孵蛋</small></button><hr>
+<button class="mb" id="game" data-tip="野外模式|開啟後，附近會出現遊戲甲蟲，點牠們進入拍照小遊戲。"><svg class="i" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 014 4v2a3 3 0 01-5 2l-1-1H9l-1 1a3 3 0 01-5-2v-2a4 4 0 014-4z"/><path d="M8 11v3M6.5 12.5h3"/></svg><small>野外</small></button>
+<button class="mb" id="home" data-tip="回到我的位置|結束示範行走，回到你自己的 GPS 位置。"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><small>我的位置</small></button><button id="bt" hidden></button></div>
+<div id="drawer"><button id="dc" aria-label="收合"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="dbody"></div></div>
+<button class="hud" id="book" aria-label="甲蟲圖鑑" data-tip="甲蟲圖鑑|查看收集到的甲蟲和照片。"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="6" ry="7"/><path d="M12 7v14M9 4l2 3M15 4l-2 3M6 11l-3-2M18 11l3-2M6 16l-3 1M18 16l3 1"/></svg></button>
+<button id="tri" aria-label="附近資訊" data-tip="附近資訊|補給站、野生甲蟲數量、時間和生態健康度。"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/></svg></button>
+<div class="hud" id="near"></div><input id="cam" type="file" hidden>
+<div id="night"></div><div id="modal"></div><div id="tip"></div>
+<script>
+const $=id=>document.getElementById(id),T=(a,b)=>`data-tip="${a}|${b}"`;
+const SP=['六條瓢蟲','東方白點花金龜','星天牛','台灣青銅金龜','扁鍬形蟲','兩點鋸鍬形蟲','獨角仙','鬼豔鍬形蟲','黃緣螢'];
+const SPOTS=[['大安森林公園',121.535,25.030,[0,1,2]],['植物園',121.510,25.032,[0,1,3]],['富陽自然生態公園',121.558,25.016,[2,4,8]],['象山',121.576,25.027,[4,5,7]],['陽明山',121.548,25.155,[5,6,7]],['關渡',121.463,25.118,[0,2,3]]];
+const DO={Feeding:['🍃','覓食','牠正在吃東西，例如吸樹液、吃花蜜。'],Walking:['🐾','行走','牠正在地面或樹上爬行。'],Resting:['💤','休息','牠停著不動。'],Flying:['☁️','飛行','牠正在飛。'],'With another beetle':['👥','與同伴','牠和另一隻甲蟲在一起。']};
+const TYPE={Feeding:['Forager',0x6bbf59],Walking:['Trail',0xc79a5b],Resting:['Guardian',0x8a9bb0],Flying:['Sky',0x55b4e8],'With another beetle':['Social',0xe8789a]};
+const TN={Forager:'採食型',Trail:'步道型',Guardian:'守護型',Sky:'天空型',Social:'社交型',Wild:'野生型'},ICON={Forager:'🍃',Trail:'🐾',Guardian:'🛡️',Sky:'☁️',Social:'👥',Wild:'✨'};
+const STAR=i=>'⭐'.repeat(i<4?1:i<6?2:i<8?3:4),STARN=i=>i<4?1:i<6?2:i<8?3:4,LV=()=>1+Math.floor(xp/200),avail=i=>i<4||owned().includes(i);
+function gain(n){xp+=n;try{localStorage.xp=xp}catch(e){}status()}
+const INFO=['常在草叢和葉片上找蚜蟲吃，是園藝的好幫手。','愛吃花粉和花蜜，常停在花上。','幼蟲住在樹幹裡，成蟲觸角很長，黑色身體有白斑。','身體有金屬光澤，成蟲常啃食樹葉。','身體扁平，常躲在樹皮縫隙或朽木裡，晚上比較活躍。','大顎有鋸齒狀的小齒，夜晚會被樹液吸引。','雄蟲頭上有長角，用來和其他雄蟲爭奪樹液。','黑色身體帶金黃色邊緣，住在山區森林。','成蟲尾部會發光，夜晚求偶，請不要打擾牠。'];
+const DIR={'⬅️':[-1,0],'➡️':[1,0],'⬆️':[0,-1],'⬇️':[0,1],'↖️':[-.7,-.7],'↗️':[.7,-.7],'↙️':[-.7,.7],'↘️':[.7,.7]};
+const HAB=[['🌿',['⬅️','➡️']],['🌸',Object.keys(DIR)],['🌳',['⬇️']],['🍃',['⬅️','➡️','⬆️']],['🪵',['⬇️','↙️','↘️']],['🌲',['⬆️','↖️','↗️']],['🌳',['⬆️','⬅️']],['⛰️',['⬅️','➡️','⬇️']],['🌙',['↖️','↗️']]];
+const LOOK=[[0xf2a21a,0x1b1b1b,0x1b1b1b,0],[0x5b6b2a,0x46521f,0xe8e4d0,0],[0x161a1c,0x161a1c,0xf4f4f4,4],[0x1f8a5a,0x176b46,0,0],[0x241a16,0x1b1310,0,1],[0xa8621f,0x7c4516,0,2],[0x6a2f15,0x4a1f0e,0,3],[0x14100d,0x14100d,0xc8862a,1],[0x2a241c,0xe8904a,0xd8c060,5]];
+const load=(k,d)=>{try{return JSON.parse(localStorage[k]||d)}catch(e){return JSON.parse(d)}};
+let pos=[121.535,25.030],follow=true,demo=false,draft=null,game=false,spawns=[],enc=null,anim,R,scene,cam,bug;
+let xp=+localStorage.xp||0,book=load('sightings','[]'),gift=load('gift','{}'),virt=load('virt','{}'),used=load('used','{}'),levels=load('levels','{}');
+const keep=()=>{try{localStorage.gift=JSON.stringify(gift);localStorage.virt=JSON.stringify(virt);localStorage.used=JSON.stringify(used)}catch(e){}};
+const close=`<button class="x" data-x="1" aria-label="關閉" ${T('關閉','關閉視窗，也可以按 Esc 鍵。')}>✖</button>`;
+const metres=(a,b)=>Math.hypot((a[0]-b[0])*100800,(a[1]-b[1])*110900);
+const nearest=()=>SPOTS.map(s=>({s,d:metres(pos,[s[1],s[2]])})).sort((a,b)=>a.d-b.d)[0];
+const owned=()=>[...new Set([...book.filter(b=>b.sp>=0).map(b=>b.sp),...Object.keys(virt).map(Number)])];
+const seen=i=>book.filter(b=>b.sp===i);
+function typeOf(i){const n={};let best;seen(i).forEach(b=>{n[b.doing]=(n[b.doing]||0)+1;if(!best||n[b.doing]>=n[best])best=b.doing});return TYPE[best]||['Wild',0x999999]}
+function items(i){let last=-Infinity,n=0;seen(i).forEach(b=>{if(b.demo||b.at-last>=600000){n++;last=b.at}});const l=levels[i]||1;return Math.max(0,Math.max(0,n-1)+(gift[i]||0)-l*(l-1)/2)}
+// ---- map ----
+const map=new maplibregl.Map({container:'m',style:'https://tiles.openfreemap.org/styles/liberty',center:pos,zoom:17,pitch:60});
+const dot=document.createElement('div');dot.className='me';dot.textContent='🧑‍🔬';dot.dataset.tip='你的位置|紅圈是你。電腦上點地圖或按方向鍵，就能示範行走。';
+const me=new maplibregl.Marker({element:dot}).setLngLat(pos).addTo(map);
+function status(){chk();$('night').style.opacity=isNight()?1:0;sv('eggs',eggs);const n=nearest(),k=SPOTS.indexOf(n.s),far=n.d<1000?Math.round(n.d)+' 公尺':(n.d/1000).toFixed(1)+' 公里',wait=Math.ceil((300000-(Date.now()-(used[k]||0)))/60000);
+ $('s').textContent=(demo?'🕹️ 示範行走　':'')+(n.d<80?'🔵 已到達 '+n.s[0]:'🧭 最近的補給站：'+n.s[0]+'　'+far);
+ $('near').innerHTML=`<h4>📍 附近</h4><div>🔵 ${n.s[0]}　${far}</div><div class="mut">${n.d>=80?'走到 80 公尺內才能領取':wait>0?'休息中，'+wait+' 分鐘後可領':'可以領取樹液！'}</div><div>🪲 野生甲蟲：${game?spawns.length+' 隻'+(spawns.length?'':'（這個時間沒有出沒，試試 🕒）'):'野外模式關閉'}</div><div>🕒 ${clock().m} 月 ${clock().h}:00${clk.real?'':'（示範）'}　🌱 生態 ${health()}%</div><div class="mut">💡 按住 WASD 或方向鍵走路，或點地圖</div>`;
+ const c=owned().length;$('pt').textContent=`Lv ${LV()}　收集 ${c}/${SP.length}　🪵${mat}`;$('pbar').firstElementChild.style.width=(xp%200)/2+'%'}
+function move(to,cnt){const from=pos,t0=performance.now();cancelAnimationFrame(anim);
+ const step=t=>{const k=Math.min(1,(t-t0)/500),pv=pos;pos=[from[0]+(to[0]-from[0])*k,from[1]+(to[1]-from[1])*k];me.setLngLat(pos);if(cnt)walked(metres(pv,pos));if(follow)map.jumpTo({center:pos});if(k<1)anim=requestAnimationFrame(step);else status()};anim=requestAnimationFrame(step)}
+function walk(to){demo=true;follow=true;move(to)}
+function pin(icon,label,at,tap,tip){const e=document.createElement('div');e.className='pin';e.textContent=icon;e.dataset.tip=tip;
+ if(label){const s=document.createElement('small');s.textContent=label;e.appendChild(s)}
+ e.onclick=ev=>{ev.stopPropagation();tap()};return new maplibregl.Marker({element:e}).setLngLat(at).addTo(map)}
+function spin(k){const s=SPOTS[k],at=[s[1],s[2]];if(metres(pos,at)>=80)return walk(at);
+ const wait=Math.ceil((300000-(Date.now()-(used[k]||0)))/60000);
+ if(wait>0)return show(`<h2>⏳ ${s[0]}補給站休息中</h2><p>還要等 ${wait} 分鐘才能再領。</p>`+close);
+ const mine=owned(),i=mine.length?mine[Math.random()*mine.length|0]:Math.random()*4|0;used[k]=Date.now();gift[i]=(gift[i]||0)+1;keep();gain(10);mat+=2;sv('mat',mat);st.spin=(st.spin||0)+1;sv('st',st);const eg=roll();
+ show(`<div class="cols"><div class="disc">🔵</div><div><h2>${s[0]}補給站</h2><p ${T('樹液','重複發現甲蟲或在補給站領取都會得到樹液，用來升級。')}><b>獲得 💧 ×1　🪵 ×2　經驗 +10</b></p><p>這滴樹液屬於「${SP[i]}」，可以用來幫牠升級。</p>${eg}</div></div>`+close)}
+const stopMs=SPOTS.map((s,k)=>pin('🔵',s[0],[s[1],s[2]],()=>spin(k),`${s[0]}補給站|走到 80 公尺內點一下，可領 1 滴樹液，之後每 5 分鐘可再領。距離太遠時，點一下會自動示範走過去。`));
+const pickSp=()=>{lastHab=null;const n=nearest(),ok=i=>avail(i)&&active(i),hs=hab.filter(h=>metres(pos,[h.lng,h.lat])<150);
+ if(hs.length&&Math.random()<.6){const h=hs[Math.random()*hs.length|0],q=HB[h.k][2].filter(ok);if(q.length){lastHab=h;return q[Math.random()*q.length|0]}}
+ const pool=(n.d<300?n.s[3]:SP.map((_,i)=>i)).filter(ok),all=SP.map((_,i)=>i).filter(ok),p=pool.length?pool:all;return p.length?p[Math.random()*p.length|0]:-1};
+const pt=()=>{const h=lastHab||{lng:pos[0],lat:pos[1]},s=lastHab?.0006:.0012;return[h.lng+(Math.random()-.5)*s,h.lat+(Math.random()-.5)*s]};
+let spawnAt=[0,0];
+function spawn(){spawnAt=pos.slice();spawns.forEach(m=>m.remove());spawns=[];
+ if(game)for(let n=0;n<3+(health()/34|0);n++){const i=pickSp();if(i<0)break;const m=pin('🪲','',pt(),()=>{
+  if(metres(pos,m.getLngLat().toArray())>120)return show('<h2>🚶 距離太遠</h2><p>再靠近一點（120 公尺內）才能拍牠。</p>'+close);encounter(i,m)},`野生的${SP[i]}|棲地 ${HAB[i][0]}。走到 120 公尺內點一下，開始拍照小遊戲。`);spawns.push(m)}
+ status()}
+setInterval(status,5000);
+setInterval(()=>{if(game&&metres(pos,spawnAt)>100)spawn();spawns.forEach(m=>{const q=m.getLngLat();m.setLngLat([q.lng+(Math.random()-.5)*.00006,q.lat+(Math.random()-.5)*.00006]);m.getElement().classList.toggle('near',metres(pos,m.getLngLat().toArray())<120)});
+ stopMs.forEach((m,k)=>m.getElement().classList.toggle('near',metres(pos,[SPOTS[k][1],SPOTS[k][2]])<80&&Date.now()-(used[k]||0)>=300000))},1000);
+const drop=m=>{m.remove();spawns=spawns.filter(x=>x!==m);status()};
+// ---- camera game ----
+const BH=Object.keys(DO);
+function encounter(i,m){const tg=BH[Math.random()*5|0],e0=enc={i,m,tries:3,tg};
+ show(`<h2>${HAB[i][0]} 野生的${SP[i]}</h2><div id="net" ${T('取景區','移動滑鼠對準甲蟲，等牠頭上出現目標行為時，按一下滑鼠拍照。拍不到也不會嚇跑牠。')}><div id="bug">🪲<b id="bb"></b></div><div id="vf"></div></div><div id="hint" ${T('操作提示','甲蟲頭上的小圖示是牠現在的行為。圈圈越靠近中心，經驗越多。')}></div>`+close);
+ const n=$('net');n.onpointermove=hold;n.onpointerdown=e=>{hold(e);shot(e)};cyc();
+ const tm=setInterval(()=>{if(enc!==e0||!$('net'))return clearInterval(tm);cyc()},1300)}
+function say(msg){$('hint').textContent=(msg?msg+'　':'')+`🎯 等牠 ${DO[enc.tg][0]}${DO[enc.tg][1]} 時按快門　📷 ×${enc.tries}`}
+function cyc(){const b=Math.random()<.35?enc.tg:BH[Math.random()*5|0];enc.cur=b;$('bb').textContent=DO[b][0];
+ $('bug').style.transform=`translate(${(Math.random()-.5)*360}px,${b==='Flying'?-70:(Math.random()-.5)*50}px)`;say()}
+function hold(e){const r=$('net').getBoundingClientRect(),w=$('vf');w.style.left=(e.clientX-r.left)+'px';w.style.top=(e.clientY-r.top)+'px'}
+function shot(e){if(!enc||!$('net'))return;const b=$('bug').getBoundingClientRect(),d=Math.hypot(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2),{i,m,tg,cur}=enc;
+ $('net').animate([{filter:'brightness(2.5)'},{filter:'none'}],{duration:220});
+ if(d<90&&cur===tg){const g=Math.round(STARN(i)*50*(d<35?1.5:1));enc=null;drop(m);
+  book.push({sp:i,doing:tg,at:Date.now(),lng:+pos[0].toFixed(4),lat:+pos[1].toFixed(4),demo:true,game:1,night:isNight()});savebook();mat++;sv('mat',mat);
+  card(i,`📷 拍到了！經驗 +${g}${d<35?'（🌟 正中央）':''}`);return gain(g)}
+ if(--enc.tries>0)return say(d>=90?'📷 沒對準牠':'📷 牠現在不是那個動作');
+ enc=null;drop(m);show('<h2>🍃 牠繼續上路了</h2><p>沒關係，等牠做出動作再試一次。</p>'+close)}
+// ---- 3D card ----
+function model(i){const [body,chest,mark,gear]=LOOK[i],g=new THREE.Group();
+ const ball=(c,x,y,z,a,b,d,glow)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshPhongMaterial({color:c,shininess:70,emissive:glow||0}));m.position.set(x,y,z);m.scale.set(a,b,d);g.add(m)};
+ const limb=(pts,r,c)=>g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),16,r,6),new THREE.MeshPhongMaterial({color:c||0x1a1410})));
+ ball(body,0,0,-.45,.8,.55,1.1);ball(chest,0,0,.65,.55,.42,.45);ball(chest,0,0,1.15,.34,.28,.3);
+ limb([[0,.55,.3],[0,.57,-.5],[0,.3,-1.45]],.02);
+ for(const x of [-1,1]){ball(0x050505,x*.3,.1,1.25,.1,.1,.1);
+  [.6,.1,-.6].forEach((z,k)=>limb([[x*.4,-.2,z],[x*1.15,0,z+.3-k*.3],[x*1.4,-.65,z+.5-k*.55]],.065));
+  const far=gear==4;limb([[x*.15,.2,1.35],[x*(far?1:.55),far?.8:.4,far?1.2:1.75],[x*(far?1.5:.75),far?.4:.3,far?-.9:1.85]],.035);
+  if(gear==1||gear==2){const L=gear==2?2.45:2.05;limb([[x*.2,0,1.3],[x*.55,.05,1.75],[x*.12,0,L]],.09,chest)}
+  if(mark&&gear!=1&&gear!=5)[0,-.55,-1.05].forEach((z,k)=>ball(mark,x*(.32+k%2*.2),.5-(k==2?.12:0),z,.13,.07,.13))}
+ if(gear==3){limb([[0,.1,1.3],[0,.55,1.85],[0,1.15,1.95]],.11,chest);limb([[0,.4,.75],[0,.85,1.05]],.08,chest)}
+ if(i==7||i==8)ball(mark,0,-.14,-.45,.88,.35,1.18);
+ if(gear==5)ball(0xeaff70,0,-.2,-1.4,.45,.3,.35,0x99bb22);
+ return g}
+const TD={Forager:'你最常記錄到牠在覓食',Trail:'你最常記錄到牠在行走',Guardian:'你最常記錄到牠在休息',Sky:'你最常記錄到牠在飛',Social:'你最常記錄到牠和同伴在一起',Wild:'還沒有行為紀錄，用拍照記錄後會決定類型'};
+function card(i,banner){const t=typeOf(i),l=levels[i]||1,have=items(i),ok=have>=l;
+ show(`<div class="cols"><div id="stage"></div><div>${banner?`<p><b>${banner}</b></p>`:''}<h2>${SP[i]}</h2><div class="tags"><span ${T('稀有度','星星越多越少見。這是遊戲設定，不是真實調查資料。')}>${STAR(i)}</span><span ${T(TN[t[0]],TD[t[0]]+'。圈圈顏色代表類型。')}>${ICON[t[0]]} ${TN[t[0]]}</span><span ${T('等級','等級越高，模型越大一點。')}>Lv ${l}</span></div><p class="note">${INFO[i]}</p>
+ <p ${T('樹液','在補給站領取、或重複發現這種甲蟲會得到。升級要的數量 = 目前等級（1→2 要 1 滴，2→3 要 2 滴）。')}>💧 樹液　${have} / ${l}</p>
+ <button class="go ${ok?'':'off'}" data-up="${i}" ${T('升級',ok?'花費樹液，讓牠升到下一級。':'樹液還不夠，去補給站或再記錄一次。')}>⬆️ 升級</button><button data-list="1" ${T('返回圖鑑','回到甲蟲圖鑑。')}>📖 返回圖鑑</button></div></div>`+close);
+ if(!window.THREE){$('stage').textContent='3D 函式庫沒有載入，請確認網路。';return}
+ try{if(!R){R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(devicePixelRatio);R.setSize(300,260);
+  cam=new THREE.PerspectiveCamera(40,300/260,.1,50);cam.position.set(0,3.6,4.6);cam.lookAt(0,0,0);
+  let x=null;const c=R.domElement;c.dataset.tip='3D 模型|按住滑鼠左右拖曳，可以旋轉。';c.onpointerdown=e=>{x=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointerup=()=>x=null;c.onpointermove=e=>{if(x!==null&&bug){bug.rotation.y+=(e.clientX-x)*.012;x=e.clientX}};
+  R.setAnimationLoop(()=>{if(c.isConnected)R.render(scene,cam)})}
+ scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x445544,1));const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(3,5,2);scene.add(sun);
+ bug=model(i);bug.rotation.y=.6;bug.scale.setScalar(Math.min(1.2,.85+l*.05));scene.add(bug);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.8,.06,8,48),new THREE.MeshBasicMaterial({color:t[1]}));ring.rotation.x=Math.PI/2;ring.position.y=-.7;scene.add(ring);
+ $('stage').appendChild(R.domElement)}catch(e){$('stage').textContent='這台電腦無法顯示 3D。'}}
+// ---- dex, photo ----
+function beetles(){const ids=owned();
+ show(`<h2>📖 甲蟲圖鑑　<small>已收集 ${ids.length} / ${SP.length}</small></h2><p class="mut">只記錄，不收容。真實的甲蟲請讓牠留在原處。</p><div class="grid">`+SP.map((n,i)=>ids.includes(i)?`<button data-view="${i}" ${T(n,'點一下看 3D 模型、等級和升級。')}>${ICON[typeOf(i)[0]]}<small>${n}</small><small>Lv ${levels[i]||1} ${STAR(i)}</small></button>`:`<button class="lock" ${T('尚未發現','用拍照記錄，在野外拍到或孵蛋，就會解鎖。')}>❔<small>？？？</small></button>`).join('')+'</div>'+
+ (book.some(b=>!(b.sp>=0))?'<p ><b>還沒確定的照片</b></p>'+book.filter(b=>!(b.sp>=0)).map(b=>`<img class="thumb" src="${b.img}" alt="未確定的甲蟲">`).join(''):'')+
+ (book.length?`<p><button data-save="1" ${T('匯出紀錄','下載 sightings.json，內容是拍照紀錄，不含照片。')}>💾 匯出紀錄</button></p>`:'')+close)}
+function show(h){$('tip').style.display='none';$('modal').innerHTML='<div class="box">'+h+'</div>';$('modal').classList.add('open')}
+function hide(){enc=null;$('modal').classList.remove('open');$('tip').style.display='none'}
+$('home').onclick=()=>{demo=false;follow=true;map.easeTo({center:pos,zoom:17,pitch:60});status()};
+$('book').onclick=beetles;
+$('game').onclick=()=>{game=!game;$('game').classList.toggle('on',game);spawn()};
+$('cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const i=new Image(),u=URL.createObjectURL(f);
+ i.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,480/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  draft={img:c.toDataURL('image/jpeg',.7),at:Date.now(),lng:+pos[0].toFixed(4),lat:+pos[1].toFixed(4),demo};
+  show(`<div class="cols"><img src="${draft.img}" alt=""><div><h2>👀 牠在做什麼？</h2><div class="grid">`+Object.keys(DO).map(a=>`<button data-do="${a}" ${T(DO[a][1],DO[a][2]+'記錄最多的行為，會決定這個物種的類型。')}>${DO[a][0]}<small>${DO[a][1]}</small></button>`).join('')+'</div></div></div>'+close)};
+ i.onerror=()=>show('<h2>讀不到這張照片</h2><p>請改用 JPG 或 PNG。</p>'+close);i.src=u};
+$('modal').onclick=e=>{if(e.target.id==='modal'){if(!enc)hide();return}
+ const d=(e.target.closest('button')||{dataset:{}}).dataset;
+ if(d.x)hide();
+ if(d.do){draft.doing=d.do;const n=nearest(),near=n.d<300,ids=near?n.s[3]:SP.map((_,i)=>i);
+  show(`<div class="cols"><img src="${draft.img}" alt=""><div><h2>🔍 是哪一種？</h2><p class="mut">${near?'已列出「'+n.s[0]+'」附近常見的 3 種。':'附近沒有據點，列出全部種類。'}照片不會被自動辨識，由你自己判斷。</p><div class="grid">`+ids.map(i=>`<button data-sp="${i}" ${T(SP[i],'選這一種。')}>🪲<small>${SP[i]}</small><small>${STAR(i)}</small></button>`).join('')+`<button data-sp="-1" ${T('不確定','先存成未確定，之後可以再看。')}>❓<small>不確定</small></button></div></div></div>`+close)}
+ if(d.sp){draft.sp=+d.sp;const first=draft.sp>=0&&!owned().includes(draft.sp),g=draft.sp<0?0:first?100:30;book.push(draft);let note='已加入你的甲蟲紀錄。'+(g?` 經驗 +${g}。`:'')+(first&&draft.sp>3?' 稀有種已解鎖，之後野外會出現牠！':'');if(g)gain(g);
+  try{localStorage.sightings=JSON.stringify(book)}catch(x){note='這個瀏覽器無法儲存，頁面關閉前會暫時保留。'}
+  status();show(`<div class="cols"><img src="${draft.img}" alt=""><div><h2>${SP[draft.sp]||'神祕的甲蟲'}</h2><p>${note}請把牠留在原處，讓牠繼續牠的旅程。</p>`+(draft.sp>=0?`<button class="go" data-view="${draft.sp}" ${T('看 3D 模型','打開這隻甲蟲的 3D 卡片。')}>看 3D 模型</button>`:'')+'</div></div>'+close)}
+ if(d.view)card(+d.view);
+ if(d.list)beetles();
+ if(d.hab&&mat>=3&&hab.length<8){mat-=3;sv('mat',mat);hab.push({k:+d.hab,lng:+pos[0].toFixed(5),lat:+pos[1].toFixed(5)});redraw();gain(15);habModal();if(game)spawn()}
+ if(d.rm){hab.splice(+d.rm,1);mat++;sv('mat',mat);redraw();hide();status()}
+ if(d.q){const j=+d.q,q=Q[j];if(!qd.includes(j)&&q[2]()>=q[1]){qd.push(j);sv('qd',qd);mat+=q[4][1];sv('mat',mat);gain(q[4][0]);questModal()}}
+ if(d.real){clk.real=true;timeModal();status()}
+ if(d.up){const i=+d.up,l=levels[i]||1;if(items(i)>=l){levels[i]=l+1;try{localStorage.levels=JSON.stringify(levels)}catch(x){}card(i)}}
+ if(d.save){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(book.map(({img,...r})=>({...r,species:SP[r.sp]||null})),null,1)],{type:'application/json'}));a.download='sightings.json';a.click()}};
+// ---- time, habitat, eggs, journal ----
+const WH=[[3,11,7,19],[4,10,8,17],[5,8,8,19],[5,9,17,5],[5,10,19,5],[6,9,19,5],[6,9,18,5],[6,9,19,5],[2,5,18,23]];
+const clk={real:false,m:5,h:18},clock=()=>{const d=new Date();return clk.real?{m:d.getMonth()+1,h:d.getHours()}:{m:clk.m,h:clk.h}};
+const isNight=()=>{const h=clock().h;return h<6||h>=18};
+const active=i=>{const [a,b,x,y]=WH[i],c=clock();return(a<=b?c.m>=a&&c.m<=b:c.m>=a||c.m<=b)&&(x<=y?c.h>=x&&c.h<y:c.h>=x||c.h<y)};
+const HB=[['🌳','樹液樹',[4,5,6,7],'樹液會吸引鍬形蟲和獨角仙。'],['🪵','朽木',[2,4,6],'腐朽的木頭是幼蟲的家，也吸引天牛。'],['🌼','花叢',[0,1],'花粉和花蜜吸引花金龜，蚜蟲則吸引瓢蟲。'],['🌾','潮濕草叢',[3,8],'潮濕的草叢，螢火蟲和金龜都喜歡。']];
+const ROLE=['捕食者','授粉者','蛀木者','啃葉者','分解者','樹液取食者','樹液取食者','分解者','指標物種'],ROLES=[...new Set(ROLE)];
+let mat=localStorage.mat==null?6:+localStorage.mat,hab=load('hab','[]'),eggs=load('eggs','[]'),st=load('st','{}'),qd=load('qd','[]'),hm=[],lastHab=null;
+const sv=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){}},savebook=()=>sv('sightings',book);
+const health=()=>{const o=owned();return Math.round(o.length/9*50+new Set(hab.map(h=>h.k)).size/4*30+new Set(o.map(i=>ROLE[i])).size/ROLES.length*20)};
+const mk=(h,j)=>pin(HB[h.k][0],'',[h.lng,h.lat],()=>habInfo(j),`${HB[h.k][1]}|點一下看說明或收回。附近會更常出現：${HB[h.k][2].map(x=>SP[x]).join('、')}`);
+const redraw=()=>{hm.forEach(m=>m.remove());hm=hab.map(mk);sv('hab',hab)};redraw();
+function habModal(){const o=owned(),H=health();
+ show(`<h2>🌳 棲地</h2><p class="mut">放在你現在的位置，附近的野外會更常出現喜歡這裡的甲蟲。最多 8 個。你有 🪵 ${mat}，每個要 3 個。</p><div class="grid">`+HB.map((h,k)=>`<button data-hab="${k}" class="${mat>=3?'':'off'}" ${T(h[1]+'（🪵 3）',h[3]+'會吸引：'+h[2].map(x=>SP[x]).join('、'))}>${h[0]}<small>${h[1]}</small></button>`).join('')+
+ `</div><p ${T('生態健康度','甲蟲種類越多、棲地越多樣、角色越齊全，數值越高。每滿 34%，野外一次多出現 1 隻。')}><b>🌱 生態健康度 ${H}%</b></p><div class="bar"><i style="width:${H}%"></i></div><p class="tags">`+ROLES.map(r=>{const n=SP.filter((_,i)=>ROLE[i]===r);return `<span ${T(r,'這個角色的甲蟲：'+n.join('、'))}>${n.some((_,j)=>o.includes(ROLE.indexOf(r)+j)||SP.map((_,i)=>ROLE[i]===r&&o.includes(i)).includes(true))?'✅':'⬜'} ${r}</span>`}).join('')+'</p>'+close)}
+function habInfo(j){const h=hab[j];show(`<h2>${HB[h.k][0]} ${HB[h.k][1]}</h2><p>${HB[h.k][3]}</p><p>會吸引：${HB[h.k][2].map(x=>SP[x]).join('、')}</p><button data-rm="${j}" ${T('收回棲地','收回後退還 1 個 🪵。')}>收回</button>`+close)}
+const walked=d=>{if(d>0&&d<150)eggs.forEach(x=>x.w+=d)};
+function roll(){if(eggs.length>=3||Math.random()>.35)return'';const r=Math.random(),km=r<.5?1:r<.85?2:5;eggs.push({km,w:0});sv('eggs',eggs);return `<p><b>🥚 你得到一顆 ${km} 公里的蛋！</b>到「孵蛋」看進度，走路就能孵化。</p>`}
+function hatch(){const e=eggs.find(x=>x.w>=x.km*1000);if(!e)return;eggs.splice(eggs.indexOf(e),1);sv('eggs',eggs);
+ const p=e.km===1?[0,1,2,3]:e.km===2?[2,3,4,5,6]:[4,5,6,7,8],i=p[Math.random()*p.length|0],g=STARN(i)*40;
+ book.push({sp:i,doing:'egg',at:Date.now(),lng:+pos[0].toFixed(4),lat:+pos[1].toFixed(4),demo:true,game:1,egg:1});savebook();
+ card(i,`🐣 蛋孵化了！經驗 +${g}`);gain(g)}
+const chk=()=>{if(!$('modal').classList.contains('open'))hatch()};
+function eggModal(){show(`<h2>🥚 孵蛋</h2><p class="mut">在補給站轉一轉，有機會拿到蛋（最多 3 顆）。用 WASD 或真實 GPS 走路才會孵化，點地圖的示範移動不算。</p>`+(eggs.length?eggs.map(e=>`<div ${T(e.km+' 公里的蛋','走滿距離就會孵化。距離越長，越可能孵出稀有的甲蟲。')}>🥚 ${e.km} 公里　${(e.w/1000).toFixed(2)} / ${e.km} 公里<div class="bar"><i style="width:${Math.min(100,e.w/e.km/10)}%"></i></div></div>`).join(''):'<p>還沒有蛋。</p>')+close)}
+function timeModal(){const c=clock();show(`<h2>🕒 觀察時間</h2><p class="mut">甲蟲只在特定的月份和時間出沒。先用示範時間，也可以改用真實時間。</p><p><label>月份 <b id="mo">${c.m}</b> 月 <input type="range" id="tm" min="1" max="12" value="${c.m}"></label></p><p><label>時間 <b id="ho">${c.h}</b> 點 <input type="range" id="th" min="0" max="23" value="${c.h}"></label></p><p><button data-real="1" ${T('使用真實時間','改用電腦現在的月份和時間。')}>🕰️ 使用真實時間</button></p><div class="tags" id="act"></div>`+close);actList()}
+function actList(){$('act').innerHTML=SP.map((n,i)=>`<span class="${active(i)?'':'lock'}" ${T(n,`出沒：${WH[i][0]}–${WH[i][1]} 月，${WH[i][2]} 點到 ${WH[i][3]} 點（遊戲設定，不是調查資料）`)}>${active(i)?'✅':'😴'} ${n}</span>`).join('')}
+$('modal').oninput=e=>{const id=e.target.id;if(id!=='tm'&&id!=='th')return;const c=clock();clk.m=c.m;clk.h=c.h;clk.real=false;clk[id==='tm'?'m':'h']=+e.target.value;$(id==='tm'?'mo':'ho').textContent=e.target.value;actList();status();if(game)spawn()};
+const caps=()=>book.filter(b=>b.game&&!b.egg),Q=[
+['拍到 3 隻野外甲蟲',3,()=>caps().length,'開野外模式，點甲蟲，等牠做出目標動作再按快門。',[60,2]],
+['在夜晚拍到 2 隻',2,()=>caps().filter(b=>b.night).length,'很多甲蟲晚上才出來，用 🕒 調到晚上。',[80,2]],
+['領 3 次補給站',3,()=>st.spin||0,'走到 🔵 旁邊點一下。',[40,2]],
+['放 2 個棲地',2,()=>hab.length,'打開 🌳，放在你站的位置。',[50,2]],
+['認識 4 種甲蟲',4,()=>owned().length,'拍照、野外拍攝或孵蛋都能解鎖。',[70,3]],
+['用真實拍照記錄 1 隻',1,()=>book.filter(b=>!b.game&&b.sp>=0).length,'看到真的甲蟲時用 📷 記錄，記得不要抓。',[100,3]],
+['孵出 1 顆蛋',1,()=>book.filter(b=>b.egg).length,'補給站有機會拿到蛋，走路孵化。',[60,2]],
+['拍到一隻鍬形蟲',1,()=>caps().filter(b=>[4,5,7].includes(b.sp)).length,'先解鎖稀有種，晚上到有樹液樹的地方。',[120,3]],
+['生態健康度達到 50%',50,health,'放不同的棲地，收集不同角色的甲蟲。',[150,4]]];
+function questModal(){const open=Q.map((_,j)=>j).filter(j=>!qd.includes(j)).slice(0,3);
+ show(`<h2>📜 野外日誌</h2><p class="mut">🧑‍🏫 自然觀察員：「別急著抓，慢慢看。」　已完成 ${qd.length} / ${Q.length}</p>`+(open.length?open.map(j=>{const q=Q[j],v=Math.min(q[2](),q[1]),ok=v>=q[1];return `<div class="qb"><b>${q[0]}</b>　<span class="mut">${v} / ${q[1]}</span><div class="bar"><i style="width:${v/q[1]*100}%"></i></div><p class="mut">💡 ${q[3]}　獎勵：經驗 ${q[4][0]}、🪵 ${q[4][1]}</p><button data-q="${j}" class="${ok?'go':'off'}" ${T('領取獎勵',ok?'完成了，點一下領取。':'還沒完成。')}>🎁 領取</button></div>`}).join(''):'<p>🎉 所有觀察任務都完成了！</p>')+close)}
+$('bt').onclick=timeModal;$('bh').onclick=habModal;$('be').onclick=eggModal;$('bq').onclick=questModal;
+// ---- input ----
+map.on('click',e=>walk([e.lngLat.lng,e.lngLat.lat]));
+map.on('dragstart',()=>follow=false);
+addEventListener('keydown',e=>{if(e.key==='Escape')return hide();
+ const d=KD[e.key.toLowerCase()];if(!d)return;e.preventDefault();keys.add(e.key.toLowerCase());
+ },true);
+const KD={arrowup:[0,1],w:[0,1],arrowdown:[0,-1],s:[0,-1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]},keys=new Set();let fr=0;
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+(function loop(){let dx=0,dy=0;keys.forEach(k=>{dx+=KD[k][0];dy+=KD[k][1]});
+ if((dx||dy)&&!$('modal').classList.contains('open')){demo=true;follow=true;cancelAnimationFrame(anim);const pv=pos;pos=[pos[0]+Math.sign(dx)*.000003,pos[1]+Math.sign(dy)*.000003];walked(metres(pv,pos));me.setLngLat(pos);map.jumpTo({center:pos});if(++fr%15==0)status()}
+ requestAnimationFrame(loop)})();
+navigator.geolocation?.watchPosition(p=>{const to=[p.coords.longitude,p.coords.latitude];
+ if(!demo&&p.coords.accuracy<60&&metres(pos,to)>4)move(to,1)},()=>{$('s').textContent='沒有開啟定位，請點地圖示範行走'},{enableHighAccuracy:true});
+// ---- hover tooltips ----
+const tipEl=$('tip');
+function place(e){const w=tipEl.offsetWidth,h=tipEl.offsetHeight;let x=e.clientX+16,y=e.clientY+18;if(x+w>innerWidth-8)x=e.clientX-w-16;if(y+h>innerHeight-8)y=e.clientY-h-16;tipEl.style.left=x+'px';tipEl.style.top=y+'px'}
+document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tipEl.style.display='none';return}
+ const [a,...b]=t.dataset.tip.split('|');tipEl.innerHTML='<b>'+a+'</b>'+b.join('|');tipEl.style.display='block';place(e)});
+document.addEventListener('mousemove',e=>{if(tipEl.style.display==='block')place(e)});
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget)tipEl.style.display='none'});
+
+// ---- v2 interface ----
+const IC={beetle:'<ellipse cx="12" cy="14" rx="6" ry="7"/><path d="M12 7v14M9 4l2 3M15 4l-2 3M6 11l-3-2M18 11l3-2M6 16l-3 1M18 16l3 1"/>',camera:'<rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',stop:'<circle cx="12" cy="12" r="8" fill="#4a7de0" stroke="#fff" stroke-width="2.5"/>',log:'<rect x="3" y="8" width="18" height="9" rx="4"/><circle cx="17" cy="12.5" r="2"/>',tree:'<path d="M12 21v-6M12 3l6 8h-3l4 6H5l4-6H6z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',leaf:'<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19l8-8"/>',book:'<path d="M4 5h7a2 2 0 012 2v13a2 2 0 00-2-2H4zM13 7a2 2 0 012-2h5v13h-5a2 2 0 00-2 2"/>',target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',scroll:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',paw:'<circle cx="7" cy="10" r="2"/><circle cx="12" cy="7" r="2"/><circle cx="17" cy="10" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 2-4 2s-4 0-4-2z"/>',cloud:'<path d="M7 18a4 4 0 010-8 5 5 0 019.5 1A3.5 3.5 0 0116.5 18z"/>',people:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 14c3 0 5 2 5 5"/>',sprout:'<path d="M12 21v-9M12 12C12 8 9 6 5 6c0 4 3 6 7 6zM12 14c0-3 2-5 6-5 0 3-2 5-6 5z"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 11c.7.6 1 1.3 1 2h5c0-.7.3-1.4 1-2A6 6 0 0012 3z"/>',drop:'<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z" fill="#6bb8ee" stroke="#3b8fd0"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',pad:'<path d="M7 8h10a4 4 0 014 4v2a3 3 0 01-5 2l-1-1H9l-1 1a3 3 0 01-5-2v-2a4 4 0 014-4z"/><path d="M8 11v3M6.5 12.5h3"/>',moon:'<path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/>',shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',star:'<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.4l6-.9z" fill="#f2b632" stroke="#c98a10"/>',flower:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="5.5" r="2.5"/><circle cx="12" cy="18.5" r="2.5"/><circle cx="5.5" cy="12" r="2.5"/><circle cx="18.5" cy="12" r="2.5"/>',mountain:'<path d="M2 20l7-12 4 7 3-4 6 9z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',pin:'<path d="M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',walk:'<circle cx="13" cy="4.5" r="2"/><path d="M11 21l2-7-3-3 2-4 4 3 3 1M8 12l2-3"/>',q:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17v.5"/>',save:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',search:'<circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/>',grass:'<path d="M4 21c1-6 1-10-1-14M10 21c0-7 0-11 2-15M16 21c0-5 2-9 5-11"/>',square:'<rect x="5" y="5" width="14" height="14" rx="2"/>',egg:'<path d="M12 3c-4 0-6.5 6-6.5 10a6.5 6.5 0 0013 0c0-4-2.5-10-6.5-10z"/>',gift:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M12 9v11M3 9h18M12 9c-3-5-6-3-4 0M12 9c3-5 6-3 4 0"/>',arr:'<path d="M12 19V5M6 11l6-6 6 6"/>'};
+const CP={0x1fab5:'log',0x1f4f7:'camera',0x1f333:'tree',0x1f552:'clock',0x1f570:'clock',0x23f3:'clock',0x2b06:['arr',0],0x27a1:['arr',90],0x2b07:['arr',180],0x2b05:['arr',270],0x2197:['arr',45],0x2198:['arr',135],0x2199:['arr',225],0x2196:['arr',315],0x1f535:'stop',0x1f95a:'egg',0x1f423:'egg',0x1f343:'leaf',0x1f33f:'leaf',0x1fab2:'beetle',0x1f4d6:'book',0x1f9d1:'person',0x1f579:'walk',0x1f6b6:'walk',0x1f3af:'target',0x1f4dc:'scroll',0x1f43e:'paw',0x2601:'cloud',0x1f465:'people',0x1f331:'sprout',0x1f4a1:'bulb',0x1f4a7:'drop',0x2705:'check',0x1f3ae:'pad',0x1f4a4:'moon',0x1f319:'moon',0x1f634:'moon',0x1f6e1:'shield',0x2728:'spark',0x2b50:'star',0x1f31f:'star',0x1f389:'star',0x1f338:'flower',0x1f33c:'flower',0x1f332:'tree',0x26f0:'mountain',0x2716:'x',0x1f9ed:'compass',0x1f4cd:'pin',0x2754:'q',0x2753:'q',0x1f4be:'save',0x1f440:'eye',0x1f50d:'search',0x1f33e:'grass',0x2b1c:'square',0x1f381:'gift'};
+const ico=(n,d)=>`<svg class="i" viewBox="0 0 24 24"${d?` style="transform:rotate(${d}deg)"`:''}>${IC[n]}</svg>`;
+const EM=/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*\uFE0F?/gu;
+function emoSwap(t){if(t.nodeType===3){const v=t.nodeValue;if(!/\p{Extended_Pictographic}/u.test(v))return;const f=document.createElement('span');
+ f.innerHTML=v.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(EM,m=>{const x=CP[m.codePointAt(0)];return Array.isArray(x)?ico(...x):ico(x||'spark')});t.replaceWith(...f.childNodes)}
+ else if(t.nodeType===1&&!/^(script|style|textarea|canvas|svg)$/i.test(t.tagName))[...t.childNodes].forEach(emoSwap)}
+new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(emoSwap);if(m.type==='characterData')emoSwap(m.target)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+emoSwap(document.body);let autoDemo=false;clk.real=true;if(!SP.some((_,i)=>active(i))){clk.real=false;autoDemo=true}
+// drawers
+function drawerShow(h){$('dbody').innerHTML='<div class="box">'+h.split(close).join('')+'</div>';$('drawer').classList.add('open')}
+const inDrawer=f=>(...a)=>{const o=show;show=drawerShow;try{return f(...a)}finally{show=o}};
+let dtab=null;
+function closeDrawer(){$('drawer').classList.remove('open');dtab=null;document.querySelectorAll('.mb').forEach(x=>x.classList.remove('cur'))}
+function openTab(id,fn){if(dtab===id)return closeDrawer();dtab=id;document.querySelectorAll('.mb').forEach(x=>x.classList.toggle('cur',x.id===id));fn();
+ const r=$(id).getBoundingClientRect(),d=$('drawer');d.style.top=Math.max(70,Math.min(r.top-8,innerHeight-d.offsetHeight-12))+'px'}
+const _time=timeModal,_hab=habModal;
+const habTab=inDrawer(()=>{_time();const c=clock(),sea=c.m>=3&&c.m<=5?'春':c.m>=6&&c.m<=8?'夏':c.m>=9&&c.m<=11?'秋':'冬',d=new Date();
+ const b=$('dbody').firstChild;b.querySelector('h2')?.remove();b.insertAdjacentHTML('afterbegin',`<div class="cal"><b>${c.m}月${clk.real?' '+d.getDate()+'日':''}</b><div>${sea}季　${c.h}:00<br><span class="mut">${clk.real?'現在的時間':autoDemo?'現在是甲蟲少見的季節，先用示範時間（5 月傍晚）':'示範時間'}，下面的甲蟲現在可能出現</span></div></div>`);
+ let h='';const o=show;show=x=>h=x;try{_hab()}finally{show=o}b.insertAdjacentHTML('beforeend','<hr>'+h.split(close).join('').replace(/<h2>.*?<\/h2>/,''))});
+timeModal=habModal=habTab;eggModal=inDrawer(eggModal);questModal=inDrawer(questModal);
+$('bh').onclick=()=>openTab('bh',habTab);$('bq').onclick=()=>openTab('bq',questModal);$('be').onclick=()=>openTab('be',eggModal);$('dc').onclick=closeDrawer;
+$('drawer').onclick=$('modal').onclick;$('drawer').oninput=$('modal').oninput;$('tri').onclick=()=>$('near').classList.toggle('open');
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+// draggable menu
+let y0=null;const mh=$('mh');mh.onpointerdown=e=>{y0=e.clientY;mh.setPointerCapture(e.pointerId)};
+mh.onpointerup=e=>{if(y0===null)return;const dy=e.clientY-y0;y0=null;const o=Math.abs(dy)<12?!$('menu').classList.contains('open'):dy<0;$('menu').classList.toggle('open',o);if(!o)closeDrawer()};
+// collection
+const isPhoto=b=>b.img&&!b.game,PHOTO_AT=30,ppOf=i=>book.filter(b=>b.sp===i&&isPhoto(b)).length*10,photoed=i=>ppOf(i)>=PHOTO_AT;
+const hex=n=>'#'+(n===0x14100d?0x3a2f27:n).toString(16).padStart(6,'0');let dex=0;
+beetles=function(){const ids=owned();let g;
+ if(!dex)g=SP.map((n,i)=>ids.includes(i)?`<button data-view="${i}" data-tip="${n}|點一下看 3D 模型、等級和升級。"><span class="bd">${seen(i).length+(virt[i]||0)}</span>${photoed(i)?`<span class="pb">${ico('camera')}</span>`:''}<span style="color:${hex(LOOK[i][0])}">${ico('beetle')}</span><small>${n}</small></button>`:`<button class="lock" data-tip="尚未發現|拍照記錄、野外拍攝或孵蛋就會解鎖。">${ico('q')}</button>`).join('');
+ else{const ph=book.filter(isPhoto).reverse(),n=Math.max(9,Math.ceil(ph.length/3)*3);g=Array.from({length:n},(_,k)=>ph[k]?`<div data-tip="${SP[ph[k].sp]||'未確定'}|"><img src="${ph[k].img}" alt="${SP[ph[k].sp]||'未確定'}"></div>`:'<div></div>').join('')}
+ show(`<div class="tabs"><button data-dex="0" class="${dex?'':'on'}" aria-label="甲蟲">${ico('beetle')}</button><button data-dex="1" class="${dex?'on':''}" aria-label="照片">${ico('camera')}</button></div><div class="g3">${g}</div>`+(book.length?`<p><button data-save="1" data-tip="匯出紀錄|下載 sightings.json，內容不含照片。">${ico('save')} 匯出紀錄</button></p>`:'')+'<p class="mut">只記錄，不收容。真實的甲蟲請讓牠留在原處。</p>'+close)};
+$('book').onclick=beetles;
+const _card=card;card=(i,b)=>{_card(i,b);const n=document.querySelector('#modal .note');if(n)n.insertAdjacentHTML('afterend',`<p data-tip="照片點數|每張真實拍攝的照片 +10 點，集滿 ${PHOTO_AT} 點會升級成「已拍攝」，未來的玩法模式會有更強的能力。">${ico('camera')} 照片點數 ${Math.min(ppOf(i),PHOTO_AT)} / ${PHOTO_AT}${photoed(i)?'　已拍攝：未來模式能力加強':''}</p><div class="bar"><i style="width:${Math.min(100,ppOf(i)/PHOTO_AT*100)}%"></i></div>`)};
+// photographing: take or upload, identify, save
+const IDENTIFY_URL=''; // set to your server: POST {image} -> {species:0-8}
+async function identify(){if(!IDENTIFY_URL)return -1;try{const r=await fetch(IDENTIFY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:draft.img})});const j=await r.json();return SP[j.species]?+j.species:-1}catch(e){return -1}}
+$('sn').onclick=()=>show(`<h2>${ico('camera')} 拍照記錄</h2><p class="mut">拍下真實看到的甲蟲，或上傳照片。只拍照，不要抓。</p><div class="g3" style="max-width:340px"><label>${ico('camera')}<small>拍照</small><input id="camIn" type="file" accept="image/*" capture="environment" hidden></label><label>${ico('upload')}<small>上傳</small><input id="upIn" type="file" accept="image/*" hidden></label></div>`+close);
+function loadPhoto(f){if(!f)return;const i=new Image(),u=URL.createObjectURL(f);
+ i.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,480/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  draft={img:c.toDataURL('image/jpeg',.7),at:Date.now(),lng:+pos[0].toFixed(4),lat:+pos[1].toFixed(4),demo};
+  show(`<div class="vfw"><img src="${draft.img}" alt=""><i style="left:5%;top:5%;border-width:4px 0 0 4px"></i><i style="right:5%;top:5%;border-width:4px 4px 0 0"></i><i style="left:5%;bottom:5%;border-width:0 0 4px 4px"></i><i style="right:5%;bottom:5%;border-width:0 4px 4px 0"></i><b></b></div><button class="shut" data-idn="1" aria-label="辨識" data-tip="辨識|按下快門，辨識這是哪一種甲蟲。">${ico('camera')}</button>`+close)};
+ i.onerror=()=>show('<h2>讀不到這張照片</h2><p>請改用 JPG 或 PNG。</p>'+close);i.src=u}
+document.addEventListener('change',e=>{if(e.target.id==='camIn'||e.target.id==='upIn'){loadPhoto(e.target.files[0]);e.target.value=''}});
+function pickSpecies(){const n=nearest(),ids=n.d<300?n.s[3]:SP.map((_,i)=>i);
+ show(`<h2>${ico('search')} 是哪一種？</h2><p class="mut">${IDENTIFY_URL?'辨識不出來，請自己選。':'自動辨識還沒連線，先由你自己判斷。'}</p><div class="g3">`+ids.map(i=>`<button data-psp="${i}"><span style="color:${hex(LOOK[i][0])}">${ico('beetle')}</span><small>${SP[i]}</small></button>`).join('')+`<button data-psp="-1">${ico('q')}<small>不確定</small></button></div>`+close)}
+function resultScreen(){const i=draft.sp;draft.doing=null;
+ show(`<div class="vfw"><img src="${draft.img}" alt=""></div><h2>${SP[i]||'神祕的甲蟲'}</h2><p class="mut">拍照成功！牠在做什麼？${i>=0?`　照片點數 ${Math.min(ppOf(i),PHOTO_AT)} → ${Math.min(ppOf(i)+10,PHOTO_AT)} / ${PHOTO_AT}`:''}</p><div class="g3" style="max-width:340px">`+Object.keys(DO).map(a=>`<button data-act="${a}" data-tip="${DO[a][1]}|${DO[a][2]}">${DO[a][0]}<small>${DO[a][1]}</small></button>`).join('')+`<button class="sv" id="svp" data-savep="1" disabled>存入</button></div>`+close)}
+const extra=e=>{const b=e.target.closest('button'),d=b?b.dataset:{};
+ if(d.dex!==undefined){dex=+d.dex;beetles()}
+ if(d.idn)(async()=>{show('<h2>辨識中⋯</h2>'+close);const r=await identify();if(r>=0){draft.sp=r;resultScreen()}else pickSpecies()})();
+ if(d.psp!==undefined){draft.sp=+d.psp;resultScreen()}
+ if(d.act){draft.doing=d.act;b.parentNode.querySelectorAll('[data-act]').forEach(x=>x.classList.toggle('on',x===b));$('svp').disabled=false}
+ if(d.savep){const i=draft.sp,first=i>=0&&!owned().includes(i),g=i<0?0:first?100:30,before=i>=0?ppOf(i):0;book.push(draft);try{localStorage.sightings=JSON.stringify(book)}catch(x){}
+  const after=i>=0?ppOf(i):0;let ban=`照片點數 +10（${Math.min(after,PHOTO_AT)} / ${PHOTO_AT}）`;if(i>=0&&before<PHOTO_AT&&after>=PHOTO_AT)ban='升級成「已拍攝」甲蟲了！';if(g)gain(g);status();
+  if(i>=0)card(i,ban);else show('<h2>已存入</h2><p>先放在「未確定」，之後可以再看。</p>'+close)}};
+$('modal').addEventListener('click',extra);$('drawer').addEventListener('click',extra);
+status();
+</script></body></html>
